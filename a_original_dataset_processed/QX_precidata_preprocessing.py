@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, time
 # ==================== 请修改以下超参数 ====================
 nc_folder = '/home/fanyunkai/FYK_GCNLSTM/dataset/QX_original_dataset/changjiang_preci'   # NC文件所在文件夹
 excel_file = '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/xiangjiang.xlsx'                     # 站点Excel文件
-output_file = '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/xiangjiang_processed_precipitation_data.npy'  # 输出文件
+output_file = '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/QX/xiangjiang_processed_precipitation_data.npy'  # 输出文件
 
 # 生成文件的北京时间范围
 START_BEIJING = datetime(2020, 11, 9, 0, 0, 0)      # 起始日期（包含当天0点）
