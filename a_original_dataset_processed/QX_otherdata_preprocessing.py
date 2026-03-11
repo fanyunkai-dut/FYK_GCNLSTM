@@ -6,18 +6,27 @@ import pandas as pd
 import netCDF4 as nc
 from scipy.spatial import cKDTree
 from datetime import datetime, timedelta, time
+import yaml
 
 # ==================== 请修改以下超参数 ====================
-nc_folder = '/home/fanyunkai/FYK_GCNLSTM/a_original_dataset_processed/QX_original_dataset/changjiang_wind'   # NC文件所在文件夹
-excel_file = '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/QX/xiangjiang.xlsx'                     # 站点Excel文件
-output_file = '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/QX/xiangjiang_processed_wind_data.npy'  # 输出文件
+CONFIG_PATH = "/home/fanyunkai/FYK_GCNLSTM/configs.yaml"  # 可根据实际情况调整路径
 
-# 生成文件的北京时间范围
-START_BEIJING = datetime(2020, 11, 9, 0, 0, 0)      # 起始日期（包含当天0点）
-END_BEIJING = datetime(2025, 9, 30, 23, 59, 59)    # 结束日期（包含当天20点）
+with open(CONFIG_PATH, 'r', encoding='utf-8') as f:
+    config_all = yaml.safe_load(f)
 
-# NC文件中的温度变量名（请根据实际数据修改）
-VAR_NAME = 'wind_speed'        # 例如 't2m', 'temperature', 'air_temperature' 等
+preprocess_cfg = config_all['QX_otherdata_preprocessing']
+
+# 生成文件的北京时间范围（从 YAML 读取为字符串）
+START_BEIJING_str = preprocess_cfg['start_time']
+END_BEIJING_str   = preprocess_cfg['end_time']
+nc_folder      = preprocess_cfg['nc_path']
+excel_file     = preprocess_cfg['lon_lat_path']
+output_file    = preprocess_cfg['output']
+VAR_NAME       = preprocess_cfg['variable_name']
+
+# 将字符串转换为 datetime 对象（pandas Timestamp 亦可，但后续用 datetime）
+START_BEIJING = pd.to_datetime(START_BEIJING_str).to_pydatetime()
+END_BEIJING   = pd.to_datetime(END_BEIJING_str).to_pydatetime()
 # ==========================================================
 
 def parse_filename(filename):

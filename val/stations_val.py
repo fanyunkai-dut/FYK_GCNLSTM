@@ -10,6 +10,7 @@
 import numpy as np
 import os
 import matplotlib.pyplot as plt
+import yaml
 
 # 设置中文字体，避免警告
 plt.rcParams['font.sans-serif'] = ['SimHei', 'DejaVu Sans', 'Arial Unicode MS']
@@ -23,15 +24,24 @@ except ImportError:
     HAS_PLOTLY = False
     print("警告: plotly 未安装，无法生成交互式HTML时间序列。请运行: pip install plotly")
 
-# ==================== 配置区域 ====================
-OUTPUT_DIR = '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/results'   # 你的结果目录
-PARAM_NAMES = ['总氮', '总磷']                                  # 参数名称，与数据第三维顺序一致
-STATION_NAMES = None                                             # 可自定义站点名称，如 ['S1','S2',...]；None 则用 site_0, site_1,...
-MAKE_PLOTLY_TS = True                                            # 是否生成交互式 HTML 时间序列
-DOWNSAMPLE = 1                                                   # 若时间点太多可降采样（如 5）
-SHOW_ONLY_KNOWN = True                                           # 时间序列中只显示已知点
-VAL_STYLE = "rug"                                                # 验证集标记风格：'rug'（顶部刻度）或 'band'（半透明条）
+# ==================== 从 configs.yaml 读取配置 ====================
+CONFIG_PATH = "configs.yaml"  # 可根据需要改为绝对路径
+
+with open(CONFIG_PATH, 'r', encoding='utf-8') as f:
+    config_all = yaml.safe_load(f)
+
+# 假设评估绘图相关的配置放在 'evaluation_plotting' 键下
+cfg = config_all.get('evaluation_plotting', {})
+
+OUTPUT_DIR = cfg.get('OUTPUT_DIR', '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/results')
+PARAM_NAMES = cfg.get('PARAM_NAMES', ['总氮', '总磷'])
+STATION_NAMES = cfg.get('STATION_NAMES', None)       # 若为 null 则使用默认站点名称
+MAKE_PLOTLY_TS = cfg.get('MAKE_PLOTLY_TS', True)
+DOWNSAMPLE = cfg.get('DOWNSAMPLE', 1)
+SHOW_ONLY_KNOWN = cfg.get('SHOW_ONLY_KNOWN', True)
+VAL_STYLE = cfg.get('VAL_STYLE', "rug")              # 可选 'rug' 或 'band'
 # ==================================================
+
 
 
 def _safe_xy(gt, pred, mask):

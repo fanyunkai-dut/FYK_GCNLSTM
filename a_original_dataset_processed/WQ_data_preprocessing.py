@@ -2,12 +2,21 @@
 import os
 import pandas as pd
 import numpy as np
+import yaml
 
 # ========== 用户配置区 ==========
-GLOBAL_START_DATE = "2020-11-09 00:00:00"   # 全局统一开始时间
-GLOBAL_END_DATE   = "2025-09-30 20:00:00"   # 全局统一结束时间（建议为某天的20:00，保证每天6个时刻完整）
-INPUT_FOLDER      = "/home/fanyunkai/FYK_GCNLSTM/a_original_dataset_processed/WQ_original_dataset/"   # 原始数据文件夹路径
-OUTPUT_FOLDER     = "/home/fanyunkai/FYK_GCNLSTM/a_original_dataset_processed/WQ_processed_dataset/"  # 处理后数据保存路径
+CONFIG_PATH = "/home/fanyunkai/FYK_GCNLSTM/configs.yaml"  # 可根据实际情况调整路径
+
+with open(CONFIG_PATH, 'r', encoding='utf-8') as f:
+    config_all = yaml.safe_load(f)
+
+# 提取水质预处理部分的配置
+preprocess_cfg = config_all['WQ_data_preprocessing']
+
+GLOBAL_START_DATE = preprocess_cfg['start_time']
+GLOBAL_END_DATE   = preprocess_cfg['end_time']
+INPUT_FOLDER      = preprocess_cfg['input_path']
+OUTPUT_FOLDER     = preprocess_cfg['output_path']
 # ===============================
 
 # 第一步：删除早于全局开始时间的数据

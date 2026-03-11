@@ -7,30 +7,41 @@ from sklearn.metrics import r2_score, mean_squared_error, mean_absolute_error
 import matplotlib.pyplot as plt
 import os
 import random
+import yaml
 
-# ==================== 配置区域 ====================
-SEQ_LEN = 18                # 输入时间窗口长度
-BATCH_SIZE = 32
-GCN_HIDDEN = 16              # GCN输出维度
-LSTM_HIDDEN = 32             # LSTM隐藏层维度
-OUTPUT_DIM = 2               # 预测总氮和总磷
-LEARNING_RATE = 0.0005
-PATIENCE = 5                # 早停耐心值
-MAX_EPOCHS = 300
-TRAIN_RATIO = 0.7
-VAL_RATIO = 0.15
-TEST_RATIO = 0.15
-SEED = 42
+#
+# ==================== 从 configs.yaml 读取配置 ====================
+CONFIG_PATH = "configs.yaml"  # 可根据需要改为绝对路径
+
+with open(CONFIG_PATH, 'r', encoding='utf-8') as f:
+    config_all = yaml.safe_load(f)
+
+# 假设训练相关的配置放在 'GCNLSTM_training' 键下
+cfg = config_all.get('GCNLSTM_training', {})
+
+# 超参数（若缺失则使用默认值）
+SEQ_LEN = cfg.get('SEQ_LEN', 18)
+BATCH_SIZE = cfg.get('BATCH_SIZE', 32)
+GCN_HIDDEN = cfg.get('GCN_HIDDEN', 16)
+LSTM_HIDDEN = cfg.get('LSTM_HIDDEN', 32)
+OUTPUT_DIM = cfg.get('OUTPUT_DIM', 2)
+LEARNING_RATE = cfg.get('LEARNING_RATE', 0.0005)
+PATIENCE = cfg.get('PATIENCE', 5)
+MAX_EPOCHS = cfg.get('MAX_EPOCHS', 300)
+TRAIN_RATIO = cfg.get('TRAIN_RATIO', 0.7)
+VAL_RATIO = cfg.get('VAL_RATIO', 0.15)
+TEST_RATIO = cfg.get('TEST_RATIO', 0.15)
+SEED = cfg.get('SEED', 42)
 
 # 文件路径
-DATA_PATH = '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/preprocessed_data.npy'   # 形状 (T, N, 16)
-ADJ_PATH = '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/GEO/adjacency_matrix.npy'                 # 形状 (N, N) 已归一化
-OUTPUT_DIR = '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/results'             # 输出目录（保存模型、结果、图表）
+DATA_PATH = cfg.get('DATA_PATH', '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/preprocessed_data.npy')
+ADJ_PATH = cfg.get('ADJ_PATH', '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/GEO/adjacency_matrix.npy')
+OUTPUT_DIR = cfg.get('OUTPUT_DIR', '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/results')
 
 # 创建输出目录（如果不存在）
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-# 特征列名及索引（根据你的列表）
+# 特征列名及索引（根据你的列表，保持不变）
 feature_names = [
     'year_offset', 'precip', 'temp', 'wind', 'pres', 'rh', 'lwd', 'swd',
     '总氮', '总磷', 'hour_sin', 'hour_cos', 'month_sin', 'month_cos',
@@ -43,7 +54,8 @@ MASK_TP_IDX = feature_names.index('总磷_mask')
 TARGET_IDXS = [TN_IDX, TP_IDX]
 MASK_IDXS = [MASK_TN_IDX, MASK_TP_IDX]
 INPUT_DIM = len(feature_names)  # 16
-
+#
+# ================================================================================================
 
 def set_seed(seed=42):
     """设置所有随机种子"""

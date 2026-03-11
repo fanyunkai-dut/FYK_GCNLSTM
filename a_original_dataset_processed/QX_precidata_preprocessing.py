@@ -6,16 +6,30 @@ import pandas as pd
 import netCDF4 as nc
 from scipy.spatial import cKDTree
 from datetime import datetime, timedelta, time
+import yaml
 
-# ==================== 请修改以下超参数 ====================
-nc_folder = '/home/fanyunkai/FYK_GCNLSTM/a_original_dataset_processed/QX_original_dataset/changjiang_preci'   # NC文件所在文件夹
-excel_file = '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/QX/xiangjiang.xlsx'                     # 站点Excel文件
-output_file = '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/QX/xiangjiang_processed_precipitation_data.npy'  # 输出文件
+# ==================== 读取配置 ====================
+CONFIG_PATH = "/home/fanyunkai/FYK_GCNLSTM/configs.yaml"  # 可根据实际情况调整路径
 
-# 生成文件的北京时间范围
-START_BEIJING = datetime(2020, 11, 9, 0, 0, 0)      # 起始日期（包含当天0点）
-END_BEIJING = datetime(2025, 9, 30, 23, 59, 59)    # 结束日期（包含当天20点）
-# ==========================================================
+with open(CONFIG_PATH, 'r', encoding='utf-8') as f:
+    config_all = yaml.safe_load(f)
+
+preprocess_cfg = config_all['QX_precidata_preprocessing']
+
+# 生成文件的北京时间范围（从 YAML 读取为字符串）
+START_BEIJING_str = preprocess_cfg['start_time']
+END_BEIJING_str   = preprocess_cfg['end_time']
+nc_folder      = preprocess_cfg['nc_path']
+excel_file     = preprocess_cfg['lon_lat_path']
+output_file    = preprocess_cfg['output']
+
+# 将字符串转换为 datetime 对象（pandas Timestamp 亦可，但后续用 datetime）
+START_BEIJING = pd.to_datetime(START_BEIJING_str).to_pydatetime()
+END_BEIJING   = pd.to_datetime(END_BEIJING_str).to_pydatetime()
+# =================================================
+
+# 以下函数定义保持不变（parse_filename, get_all_nc_files, read_excel_stations, 
+# build_grid_kdtree, find_nearest_indices, read_precip_data）
 
 def parse_filename(filename):
     """解析文件名：changjiang_YYYYDOY.HH.nc (UTC时间)"""
@@ -119,16 +133,8 @@ def main():
         station_indices.append(indices)
         print(f"站点 {name}: {len(points)} 个气象点")
 
-    # 4. 生成所有输出时刻（北京时间），按指定范围
-    output_times_beijing = []
-    current = START_BEIJING
-    while current.date() <= END_BEIJING.date():
-        for hour in [0, 4, 8, 12, 16, 20]:
-            dt = datetime(current.year, current.month, current.day, hour)
-            # 只添加在结束日期及之前的时刻
-            if dt <= END_BEIJING:
-                output_times_beijing.append(dt)
-        current += timedelta(days=1)
+    # 4. 生成所有输出时刻（北京时间），直接用 pandas 生成每4小时间隔
+    output_times_beijing = pd.date_range(start=START_BEIJING, end=END_BEIJING, freq='4H').to_pydatetime().tolist()
     print(f"待处理输出时刻数（北京时间）: {len(output_times_beijing)}")
 
     # 5. 初始化结果数组

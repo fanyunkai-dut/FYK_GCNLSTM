@@ -14,18 +14,27 @@ import numpy as np
 import pandas as pd
 from sklearn.preprocessing import StandardScaler
 import pickle
+import yaml
 
-# ==================== 配置区域 ====================
+# ==================== 从 configs.yaml 读取配置 ====================
+CONFIG_PATH = "/home/fanyunkai/FYK_GCNLSTM/configs.yaml"  # 可根据需要改为绝对路径
+
+with open(CONFIG_PATH, 'r', encoding='utf-8') as f:
+    config_all = yaml.safe_load(f)
+
+# 假设配置存放在 'GCNLSTM_preprocessing' 键下（可根据实际修改）
+cfg = config_all.get('data_preprocessing', {})
+
 # 路径设置
-METEOROLOGY_DIR = '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/QX'           # 存放气象 .npy 文件的文件夹
-WATER_QUALITY_DIR = '/home/fanyunkai/FYK_GCNLSTM/a_original_dataset_processed/WQ_processed_dataset/'  # 水质 CSV 文件夹
-OUTPUT_DIR = '/home/fanyunkai/FYK_GCNLSTM/xiangjiang'                  # 输出文件夹
+METEOROLOGY_DIR = cfg.get('input_qx_path', '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/QX')
+WATER_QUALITY_DIR = cfg.get('input_wq_path', '/home/fanyunkai/FYK_GCNLSTM/a_original_dataset_processed/WQ_processed_dataset/')
+OUTPUT_DIR = cfg.get('output_path', '/home/fanyunkai/FYK_GCNLSTM/xiangjiang')
 
-# 站点顺序（按此顺序处理，也是最终数组的站点维度顺序）
-site_names_ordered = ['归阳镇', '城北水厂', '熬洲', '霞湾', '昭山', '桔子洲', '樟树港']  # 请根据实际情况填写完整
+# 站点顺序
+site_names_ordered = cfg.get('sites_names', ['归阳镇', '城北水厂', '熬洲', '霞湾', '昭山', '桔子洲', '樟树港'])
 
-# 气象特征配置：特征名 -> 文件名（相对于 METEOROLOGY_DIR）
-meteo_config = {
+# 气象特征配置
+meteo_config = cfg.get('qx_names', {
     'precip': 'xiangjiang_processed_precipitation_data.npy',
     'temp': 'xiangjiang_processed_temp_data.npy',
     'wind': 'xiangjiang_processed_wind_data.npy',
@@ -33,34 +42,32 @@ meteo_config = {
     'rh': 'xiangjiang_processed_rh_data.npy',  
     'lwd': 'xiangjiang_processed_lwd_data.npy',
     'swd': 'xiangjiang_processed_swd_data.npy',
-    # 如果有更多气象特征，继续添加
-}
+})
 
-# 水质字段（需要预测/使用的特征）
-wq_fields = ['总氮', '总磷']   # 请按实际修改
+# 水质字段
+wq_fields = cfg.get('wq_names', ['总氮', '总磷'])
 
-# 填充策略（特征名 -> 策略）
-# 可选策略：'zero', 'mean', 'forward'（前向填充）
-fill_strategies = {
+# 填充策略
+fill_strategies = cfg.get('completion method', {
     '总氮': 'forward',
     '总磷': 'forward',
-}
+})
 
-# 需要进行对数变换的特征列表（在填充之后、归一化之前执行）
-log_features = ['precip']       # 降水取 log10(P+0.01)
+# 对数变换特征
+log_features = cfg.get('wq_log', ['precip'])
 
-# 对数变换的偏移量（防止 log(0)）
-LOG_OFFSET = 0.01
+# 对数偏移量
+LOG_OFFSET = cfg.get('LOG_OFFSET', 0.01)
 
-# 是否生成掩码作为特征（为每个水质字段生成一个掩码列）
-include_mask = True             # 通常需要
+# 是否生成掩码
+include_mask = cfg.get('include_mask', True)
 
-# 归一化时排除的特征后缀（掩码不参与归一化）
-MASK_SUFFIX = '_mask'
+# 掩码后缀
+MASK_SUFFIX = cfg.get('MASK_SUFFIX', '_mask')
 
 # 时间特征配置
-START_DATE = '2020-11-09 00:00:00'  # 起始时间
-FREQ = '4H'                           # 时间频率
+START_DATE = cfg.get('start_time', '2020-11-09 00:00:00')
+FREQ = cfg.get('time_frequency', '4H')
 
 # ==================================================
 

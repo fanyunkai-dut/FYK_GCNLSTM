@@ -1,0 +1,88 @@
+WQ_data_preprocessing: #处理水质数据
+       start_time : "2020-11-09 00:00:00"   # 全局统一开始时间，对齐时间
+       end_time : "2025-09-30 20:00:00"   # 全局统一结束时间（建议为某天的20:00，保证每天6个时刻完整）
+       input_path: "/home/fanyunkai/FYK_GCNLSTM/a_original_dataset_processed/WQ_original_dataset/"   # 原始水质数据文件夹路径
+       output_path: "/home/fanyunkai/FYK_GCNLSTM/a_original_dataset_processed/WQ_processed_dataset/"  # 处理后的水质数据的保存路径
+
+QX_precidata_preprocessing: #处理降雨数据
+       start_time : "2020-11-09 00:00:00"      # 起始日期（包含当天0点），这里的时间是北京时间，为了跟水质数据对齐
+       end_time : "2025-09-30 20:00:00"    # 结束日期（包含当天20点）
+       nc_path : '/home/fanyunkai/FYK_GCNLSTM/a_original_dataset_processed/QX_original_dataset/changjiang_preci'   # 降雨NC文件所在文件夹
+       lon_lat_path : '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/QX/xiangjiang.xlsx'    # 站点Excel文件
+       output : '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/QX/xiangjiang_processed_precipitation_data.npy'  # 输出文件路径，转换成个各自流域在时间段内的npy数据
+
+QX_otherdata_preprocessing: #处理降雨以外的气象数据，如温度、风速、气压、相对湿度、长波辐射、短波辐射等，因为降雨需要子流域内所有网格加和、这些只需平均值
+       start_time : "2020-11-09 00:00:00"      # 起始日期（包含当天0点）
+       end_time : "2025-09-30 20:00:00"    # 结束日期（包含当天20点）
+       nc_path : '/home/fanyunkai/FYK_GCNLSTM/a_original_dataset_processed/QX_original_dataset/changjiang_wind'   # NC文件所在文件夹
+       lon_lat_path : '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/QX/xiangjiang.xlsx'                     # 站点Excel文件
+       output : '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/QX/xiangjiang_processed_wind_data.npy'  # 输出文件
+       variable_name : 'wind_speed' 
+
+data_preprocessing: #整合成（时间步、站点、特征）的npy，以输入进模型。
+       input_qx_path: "/home/fanyunkai/FYK_GCNLSTM/xiangjiang/QX" #处理过的水质的数据
+       input_wq_path: "/home/fanyunkai/FYK_GCNLSTM/a_original_dataset_processed/WQ_processed_dataset/" #处理过的气象的数据
+       output_path: "/home/fanyunkai/FYK_GCNLSTM/xiangjiang" #输出路径
+       sites_names: #所有水质监测站点，按顺序
+         - "归阳镇"
+         - "城北水厂"
+         - "熬洲"
+         - "霞湾"
+         - "昭山"
+         - "桔子洲"
+         - "樟树港"
+       qx_names: #所有气象种类
+          precip: "xiangjiang_processed_precipitation_data.npy"
+          temp: "xiangjiang_processed_temp_data.npy"
+          wind: "xiangjiang_processed_wind_data.npy"
+          pres: "xiangjiang_processed_pres_data.npy"
+          rh: "xiangjiang_processed_rh_data.npy"
+          lwd: "xiangjiang_processed_lwd_data.npy"
+          swd: "xiangjiang_processed_swd_data.npy"
+       wq_names: #所有参与的水质参数
+         - "总氮" 
+         - "总磷" 
+       completion method: #
+         总氮: "forward" #不用改
+         总磷: "forward" #不用改
+       wq_log: #
+         - "precip"
+       LOG_OFFSET: 0.01 #不用改
+       include_mask: true #不用改
+       MASK_SUFFIX: "_mask" #不用改
+       start_time: "2020-11-09 00:00:00" #不用改
+       time_frequency: "4H" #不用改
+
+geo_matrix_construction:
+       input_path: "/home/fanyunkai/FYK_GCNLSTM/xiangjiang/GEO/xiangjiang_7sits.csv"
+       output_path: "/home/fanyunkai/FYK_GCNLSTM/xiangjiang/GEO/adjacency_matrix.npy"
+       sigma: null                 # 若为 null 则自动计算（中位数）；若指定数值则使用该值，不用改
+       earth_radius: 6371.0        # 地球半径（千米）,不用改
+
+GCNLSTM_training:
+  SEQ_LEN: 18
+  BATCH_SIZE: 32
+  GCN_HIDDEN: 16
+  LSTM_HIDDEN: 32
+  OUTPUT_DIM: 2
+  LEARNING_RATE: 0.0005
+  PATIENCE: 5
+  MAX_EPOCHS: 300
+  TRAIN_RATIO: 0.7
+  VAL_RATIO: 0.15
+  TEST_RATIO: 0.15
+  SEED: 42
+  DATA_PATH: "/home/fanyunkai/FYK_GCNLSTM/xiangjiang/preprocessed_data.npy"
+  ADJ_PATH: "/home/fanyunkai/FYK_GCNLSTM/xiangjiang/GEO/adjacency_matrix.npy"
+  OUTPUT_DIR: "/home/fanyunkai/FYK_GCNLSTM/xiangjiang/results"
+
+stations_val:
+  OUTPUT_DIR: "/home/fanyunkai/FYK_GCNLSTM/xiangjiang/results"
+  PARAM_NAMES:
+    - "总氮"
+    - "总磷"  #选择展示的水质参数
+  STATION_NAMES: null     # 设为 null 则自动使用 "站点0", "站点1", ...；也可指定列表，如 ["归阳镇", "城北水厂", ...]，不用改
+  MAKE_PLOTLY_TS: true #不用改
+  DOWNSAMPLE: 1 #不用改
+  SHOW_ONLY_KNOWN: true #不用改
+  VAL_STYLE: "rug" #不用改
