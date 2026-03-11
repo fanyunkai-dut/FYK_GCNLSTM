@@ -8,16 +8,16 @@ from scipy.spatial import cKDTree
 from datetime import datetime, timedelta, time
 
 # ==================== 请修改以下超参数 ====================
-nc_folder = '/home/fanyunkai/FYK_GCNLSTM/a_original_dataset_processed/QX_original_dataset/changjiang_temp'   # NC文件所在文件夹
+nc_folder = '/home/fanyunkai/FYK_GCNLSTM/a_original_dataset_processed/QX_original_dataset/changjiang_wind'   # NC文件所在文件夹
 excel_file = '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/QX/xiangjiang.xlsx'                     # 站点Excel文件
-output_file = '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/QX/xiangjiang_processed_temperature_data.npy'  # 输出文件
+output_file = '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/QX/xiangjiang_processed_wind_data.npy'  # 输出文件
 
 # 生成文件的北京时间范围
 START_BEIJING = datetime(2020, 11, 9, 0, 0, 0)      # 起始日期（包含当天0点）
 END_BEIJING = datetime(2025, 9, 30, 23, 59, 59)    # 结束日期（包含当天20点）
 
 # NC文件中的温度变量名（请根据实际数据修改）
-VAR_NAME = 'air_temperature'        # 例如 't2m', 'temperature', 'air_temperature' 等
+VAR_NAME = 'wind_speed'        # 例如 't2m', 'temperature', 'air_temperature' 等
 # ==========================================================
 
 def parse_filename(filename):

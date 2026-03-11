@@ -1,7 +1,7 @@
 import numpy as np
 
 # 加载 .npy 文件
-data = np.load('/home/fanyunkai/FYK_GCNLSTM/xiangjiang/preprocessed_data.npy', allow_pickle=True)
+data = np.load('/home/fanyunkai/FYK_GCNLSTM/xiangjiang/results/test_pred.npy', allow_pickle=True)
 
 # 打印数据的形状，查看它的维度
 print("数据的形状：")
@@ -22,7 +22,7 @@ elif data.ndim == 3:
     for i in range(n_samples):
         print(f"样本 {i}:")
         # 前50行（第二维）所有列（第三维）
-        print(data[:6, i, :])
+        print(data[:10, i, :])
         # 所有行（第二维）前50列（第三维）
 else:
     print("加载的数据不是二维或三维数组，请检查文件内容。")

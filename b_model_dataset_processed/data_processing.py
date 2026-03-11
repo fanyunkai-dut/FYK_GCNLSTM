@@ -18,16 +18,21 @@ import pickle
 # ==================== 配置区域 ====================
 # 路径设置
 METEOROLOGY_DIR = '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/QX'           # 存放气象 .npy 文件的文件夹
-WATER_QUALITY_DIR = '/home/fanyunkai/FYK_GCNLSTM/a_original_dataset_processed/WQ_preprocessed_dataset/'  # 水质 CSV 文件夹
+WATER_QUALITY_DIR = '/home/fanyunkai/FYK_GCNLSTM/a_original_dataset_processed/WQ_processed_dataset/'  # 水质 CSV 文件夹
 OUTPUT_DIR = '/home/fanyunkai/FYK_GCNLSTM/xiangjiang'                  # 输出文件夹
 
 # 站点顺序（按此顺序处理，也是最终数组的站点维度顺序）
-site_names_ordered = ['归阳镇', '城北水厂', '熬洲']  # 请根据实际情况填写完整
+site_names_ordered = ['归阳镇', '城北水厂', '熬洲', '霞湾', '昭山', '桔子洲', '樟树港']  # 请根据实际情况填写完整
 
 # 气象特征配置：特征名 -> 文件名（相对于 METEOROLOGY_DIR）
 meteo_config = {
     'precip': 'xiangjiang_processed_precipitation_data.npy',
-    'temp': 'xiangjiang_processed_temperature_data.npy',
+    'temp': 'xiangjiang_processed_temp_data.npy',
+    'wind': 'xiangjiang_processed_wind_data.npy',
+    'pres': 'xiangjiang_processed_pres_data.npy',
+    'rh': 'xiangjiang_processed_rh_data.npy',  
+    'lwd': 'xiangjiang_processed_lwd_data.npy',
+    'swd': 'xiangjiang_processed_swd_data.npy',
     # 如果有更多气象特征，继续添加
 }
 

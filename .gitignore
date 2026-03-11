@@ -5,3 +5,6 @@
 *.npz
 *.xlsx
 *.txt
+*.png
+*.html
+*.pkl

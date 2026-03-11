@@ -1,33 +1,41 @@
-#处理水质数据集：1.删除早于2020-11-09的数据；2.补全缺失的时间点（每天00,04,08,12,16,20）；3.删除指定列；4.处理异常值和滑动窗口处理。
+#处理水质数据集：1.删除早于开始时间和晚于结束时间的数据；2.补全缺失的时间点（每天00,04,08,12,16,20）；3.删除指定列；4.处理异常值和滑动窗口处理。
 import os
 import pandas as pd
 import numpy as np
 
-# 第一步：删除早于2020-11-09的数据
-def filter_by_date(df, start_date="2020-11-09 00:00:00"):
+# ========== 用户配置区 ==========
+GLOBAL_START_DATE = "2020-11-09 00:00:00"   # 全局统一开始时间
+GLOBAL_END_DATE   = "2025-09-30 20:00:00"   # 全局统一结束时间（建议为某天的20:00，保证每天6个时刻完整）
+INPUT_FOLDER      = "/home/fanyunkai/FYK_GCNLSTM/a_original_dataset_processed/WQ_original_dataset/"   # 原始数据文件夹路径
+OUTPUT_FOLDER     = "/home/fanyunkai/FYK_GCNLSTM/a_original_dataset_processed/WQ_processed_dataset/"  # 处理后数据保存路径
+# ===============================
+
+# 第一步：删除早于全局开始时间的数据
+def filter_by_date(df, start_date=GLOBAL_START_DATE):
     df['监测时间'] = pd.to_datetime(df['监测时间'], format='%Y-%m-%d %H:%M:%S')
     df = df[df['监测时间'] >= pd.to_datetime(start_date)]
     return df
 
-# 补全缺失的时间点（每天00,04,08,12,16,20）
-def add_missing_timepoints(df):
+# 补全缺失的时间点（每天00,04,08,12,16,20），基于全局时间范围
+def add_missing_timepoints(df, start_date=GLOBAL_START_DATE, end_date=GLOBAL_END_DATE):
     """
-    确保从最早日期到最晚日期，每天都有 00:00, 04:00, 08:00, 12:00, 16:00, 20:00 六个时刻。
-    缺失的时刻会被补全，对应指标列为NaN。
+    根据全局开始和结束时间生成完整的时间序列（每4小时），
+    与原始数据进行左连接，缺失的时刻对应指标列为NaN。
     """
-    # 获取最早日期当天的00:00和最晚日期当天的20:00
-    start_date = df['监测时间'].min().normalize()                     # 最早日期的 00:00
-    end_date = df['监测时间'].max().normalize() + pd.DateOffset(hours=20)  # 最晚日期的 20:00
+    start = pd.to_datetime(start_date)
+    end = pd.to_datetime(end_date)
     # 生成完整的时间序列，间隔4小时
-    full_time = pd.date_range(start=start_date, end=end_date, freq='4H')
+    full_time = pd.date_range(start=start, end=end, freq='4H')
     full_df = pd.DataFrame({'监测时间': full_time})
-    # 左连接，以完整时间序列为基准，保留所有时刻
+    # 左连接，保留所有时刻
     merged = pd.merge(full_df, df, on='监测时间', how='left')
     return merged
 
 # 第二步：删除指定列
 def drop_columns(df):
     columns_to_drop = ['水质类别', 'pH类别', '溶解氧类别', '高锰酸盐类别', '氨氮类别', '叶绿素', '藻密度', '站点情况']
+    # 只删除存在的列，避免报错
+    columns_to_drop = [col for col in columns_to_drop if col in df.columns]
     df = df.drop(columns=columns_to_drop)
     return df
 
@@ -42,6 +50,9 @@ def clean_data(df, column_names, window_size=100, threshold_high=4, threshold_lo
     }
     
     for col in column_names:
+        # 如果列不存在，跳过
+        if col not in df.columns:
+            continue
         # 强制转换为数值类型，无法转换的填为 NaN
         s_num = pd.to_numeric(df[col], errors='coerce')
         
@@ -112,18 +123,27 @@ def process_files(input_folder, output_folder):
         print(f"开始处理文件: {file}")
         df = pd.read_csv(file_path)
         
-        # 第一步：过滤监测时间
+        # 第一步：过滤监测时间（只保留 >= 全局开始时间）
         df = filter_by_date(df)
         
         # 检查过滤后是否为空
         if df.empty:
-            msg = f"文件 {file} 在删除早于2020-11-09的数据后为空，跳过处理。"
+            msg = f"文件 {file} 在删除早于{GLOBAL_START_DATE}的数据后为空，跳过处理。"
             print(msg)
             skipped_files.append(file)
             summary_txt.append(f"{file} 跳过：过滤后无数据。\n")
             continue
         
-        # 补全缺失的时间点
+        # 再过滤掉晚于全局结束时间的数据（确保不超出范围）
+        df = df[df['监测时间'] <= pd.to_datetime(GLOBAL_END_DATE)]
+        if df.empty:
+            msg = f"文件 {file} 在过滤超出结束时间后为空，跳过处理。"
+            print(msg)
+            skipped_files.append(file)
+            summary_txt.append(f"{file} 跳过：超出结束时间后无数据。\n")
+            continue
+        
+        # 补全缺失的时间点（基于全局时间范围）
         df = add_missing_timepoints(df)
         
         # 第二步：删除指定列
@@ -156,7 +176,5 @@ def process_files(input_folder, output_folder):
     with open(os.path.join(output_folder, "summary.txt"), "w", encoding="utf-8-sig") as f:
         f.writelines(summary_txt)
 
-# 执行数据处理
-input_folder = "/home/fanyunkai/FYK_GCNLSTM/dataset/WQ_original_dataset/"  # 输入文件夹路径
-output_folder = "/home/fanyunkai/FYK_GCNLSTM/dataset/WQ_processed_dataset/"  # 输出文件夹路径
-process_files(input_folder, output_folder)
+# 执行数据处理（使用配置区的路径）
+process_files(INPUT_FOLDER, OUTPUT_FOLDER)
