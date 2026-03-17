@@ -9,7 +9,9 @@ import os
 import random
 import yaml
 
-#
+device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+print(f"使用的设备: {device}")
+
 # ==================== 从 configs.yaml 读取配置 ====================
 CONFIG_PATH = "configs.yaml"  # 可根据需要改为绝对路径
 
@@ -42,19 +44,22 @@ OUTPUT_DIR = cfg.get('OUTPUT_DIR', '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/resul
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 # 特征列名及索引（根据你的列表，保持不变）
-feature_names = [
-    'year_offset', 'precip', 'temp', 'wind', 'pres', 'rh', 'lwd', 'swd',
-    '总氮', '总磷', 'hour_sin', 'hour_cos', 'month_sin', 'month_cos',
-    '总氮_mask', '总磷_mask'
-]
-TN_IDX = feature_names.index('总氮')
-TP_IDX = feature_names.index('总磷')
-MASK_TN_IDX = feature_names.index('总氮_mask')
-MASK_TP_IDX = feature_names.index('总磷_mask')
-TARGET_IDXS = [TN_IDX, TP_IDX]
-MASK_IDXS = [MASK_TN_IDX, MASK_TP_IDX]
-INPUT_DIM = len(feature_names)  # 16
-#
+
+feature_names = cfg.get('feature_names')
+TARGET_NAMES = cfg.get('target_names')
+
+# 计算目标变量索引和掩码索引
+TARGET_IDXS = [feature_names.index(name) for name in TARGET_NAMES]
+# 假设掩码列名 = 目标名 + '_mask'，并验证这些掩码列是否存在
+MASK_IDXS = []
+for name in TARGET_NAMES:
+    mask_name = name + '_mask'
+    if mask_name not in feature_names:
+        raise ValueError(f"配置错误：找不到目标 '{name}' 对应的掩码列 '{mask_name}'")
+    MASK_IDXS.append(feature_names.index(mask_name))
+
+# 输入维度
+INPUT_DIM = len(feature_names)
 # ================================================================================================
 
 def set_seed(seed=42):

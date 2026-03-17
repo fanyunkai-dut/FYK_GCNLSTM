@@ -31,10 +31,10 @@ with open(CONFIG_PATH, 'r', encoding='utf-8') as f:
     config_all = yaml.safe_load(f)
 
 # 假设评估绘图相关的配置放在 'evaluation_plotting' 键下
-cfg = config_all.get('evaluation_plotting', {})
+cfg = config_all.get('stations_val', {})
 
-OUTPUT_DIR = cfg.get('OUTPUT_DIR', '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/results')
-PARAM_NAMES = cfg.get('PARAM_NAMES', ['总氮', '总磷'])
+OUTPUT_DIR = cfg.get('OUTPUT_DIR', '/home/fanyunkai/FYK_GCNLSTM/xiangjiang2/results')
+PARAM_NAMES = cfg.get('PARAM_NAMES', ['总氮', '总磷', 'pH', '水温','溶解氧'])
 STATION_NAMES = cfg.get('STATION_NAMES', None)       # 若为 null 则使用默认站点名称
 MAKE_PLOTLY_TS = cfg.get('MAKE_PLOTLY_TS', True)
 DOWNSAMPLE = cfg.get('DOWNSAMPLE', 1)

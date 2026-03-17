@@ -1,7 +1,7 @@
 import numpy as np
 
 # 加载 .npy 文件
-data = np.load('/home/fanyunkai/FYK_GCNLSTM/xiangjiang/results/test_pred.npy', allow_pickle=True)
+data = np.load('/home/fanyunkai/FYK_GCNLSTM/xiangjiang2/results/test_target.npy', allow_pickle=True)
 
 # 打印数据的形状，查看它的维度
 print("数据的形状：")

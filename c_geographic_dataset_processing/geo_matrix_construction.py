@@ -13,8 +13,8 @@ with open(CONFIG_PATH, 'r', encoding='utf-8') as f:
 cfg = config_all.get('geo_matrix_construction', {})
 
 # 读取配置项（若缺失则使用默认值）
-input_csv = cfg.get('所有监测站点经纬度csv输入路径', '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/GEO/xiangjiang_7sits.csv')
-output_npy = cfg.get('接邻矩阵输出路径', '/home/fanyunkai/FYK_GCNLSTM/xiangjiang/GEO/adjacency_matrix.npy')
+input_csv = cfg.get('input_path')
+output_npy = cfg.get('output_path')
 sigma_config = cfg.get('sigma', None)          # 如果指定则使用该数值，否则自动计算
 earth_radius = cfg.get('earth_radius', 6371.0) # 地球半径，一般不需要修改
 # ================================================================
@@ -63,7 +63,7 @@ A_norm = D_inv_sqrt @ A @ D_inv_sqrt
 
 # -------------------- 查看结果并保存 --------------------
 print("归一化后的邻接矩阵（前7行）：")
-print(A_norm[:7, :7])
+print(A_norm)
 
 np.save(output_npy, A_norm)
 print(f"邻接矩阵已保存至 {output_npy}")
