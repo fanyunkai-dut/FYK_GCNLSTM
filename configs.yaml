@@ -151,8 +151,54 @@ GCNLSTM_training:
   target_names:
     - 总氮
 
+GATLSTM_training:
+  SEQ_LEN: 18
+  BATCH_SIZE: 32
+  GCN_HIDDEN: 32                # GAT隐层维度（与代码中读取键保持一致）
+  LSTM_HIDDEN: 64
+  OUTPUT_DIM: 1                  # 预测目标数量（这里只有总氮）
+  LEARNING_RATE: 0.0005
+  PATIENCE: 5
+  MAX_EPOCHS: 300
+  TRAIN_RATIO: 0.7
+  VAL_RATIO: 0.15
+  TEST_RATIO: 0.15
+  SEED: 42
+  NUM_HEADS: 4                   # 新增：GAT注意力头数（默认1，这里设为4）
+  DATA_PATH: "/home/fanyunkai/FYK_GCNLSTM/xiangjiang4_gat/preprocessed_data.npy"
+  ADJ_PATH: "/home/fanyunkai/FYK_GCNLSTM/xiangjiang4_gat/GEO/接邻矩阵.csv"
+  OUTPUT_DIR: "/home/fanyunkai/FYK_GCNLSTM/xiangjiang4_gat/results"
+  feature_names:
+    - year_offset
+    - precip
+    - temp
+    - wind
+    - pres
+    - rh
+    - lwd
+    - swd
+    - 总氮
+    - 总磷
+    - 水温
+    - pH
+    - 溶解氧
+    - hour_sin
+    - hour_cos
+    - month_sin
+    - month_cos
+    - 总氮_mask
+    - 总磷_mask
+    - 水温_mask
+    - pH_mask
+    - 溶解氧_mask
+
+  # 目标变量名称（必须是 feature_names 的子集）
+  target_names:
+    - "总磷"
+
+
 stations_val:
-  OUTPUT_DIR: "/home/fanyunkai/FYK_GCNLSTM/hanjiang/results"
+  OUTPUT_DIR: "/home/fanyunkai/FYK_GCNLSTM/xiangjiang4_gat/results"
   PARAM_NAMES:
     - "总氮"
     - "总磷"
